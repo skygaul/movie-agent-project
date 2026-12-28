@@ -2,6 +2,9 @@
 
 한국어 위키백과 영화 문서로 만든 그래프의 스키마를 바꾸고, 바꾸기 전과 후를 비교하는 LangGraph 에이전트입니다.
 
+**웹에서 바로 써 보기: https://skygaul-movie-agent.streamlit.app**
+(한동안 방문이 없으면 앱이 잠들 수 있으며, 화면의 버튼을 누르면 다시 켜집니다.)
+
 **과제 보고서는 [REPORT.md](REPORT.md)** 에 있습니다. (스키마 변경 이유, 전후 비교, 에이전트 구조, 확인 결과)
 
 ![에이전트 답변과 조회한 그래프](output/shots/demo_agent.jpg)
