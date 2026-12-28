@@ -1,0 +1,9 @@
+.env
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+*.key
+.claude/
+
+# 작업 메모 (제출에 필요 없음)
+PLAN.md
