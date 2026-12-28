@@ -465,9 +465,12 @@ def build_agent(api_key=None):
         from langchain_openai import ChatOpenAI
         llm = ChatOpenAI(model=MODEL, api_key=api_key)
         prompt = ("아래 '사실'만 써서 질문에 한국어로 답하세요. 사실에 없는 내용은 더하지 말고, "
-                  "목록의 항목은 빠뜨리지 마세요.\n\n"
+                  "목록의 항목은 빠뜨리지 마세요. 사실에 있는 영화 제목과 인물 이름은 "
+                  "질문에 없더라도 모두 쓰세요.\n\n"
                   f"질문: {state['question']}\n사실:\n{text}")
-        return {"answer": llm.invoke(prompt).content}
+        sentence = llm.invoke(prompt).content
+        # 모델이 이름을 빼고 줄이면 조회 결과를 그대로 보여 준다.
+        return {"answer": sentence if keeps_names(sentence, text, state["triples"]) else text}
 
     b = StateGraph(State)
     b.add_node("parse", (lambda s: route_with_llm(s, api_key)) if api_key else parse)
@@ -481,6 +484,13 @@ def build_agent(api_key=None):
     b.add_edge("answer", END)
     b.add_edge("no_evidence", END)
     return b.compile()
+
+
+def keeps_names(sentence, facts_text, triples):
+    """조회 결과의 영화 제목과 이름이 다듬은 문장에 모두 남았는지 본다."""
+    names = set(re.findall(r"《(.+?)》", facts_text))
+    names |= {n for h, _, t in triples for n in (h, t) if n in facts_text}
+    return all(n in sentence for n in names)
 
 
 def ask(question, version="after", api_key=None, seed=0, on_step=None):

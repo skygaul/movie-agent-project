@@ -65,5 +65,31 @@ mixed = sorted(name for name, kinds in types.items() if len(kinds) > 1)
 if mixed:
     failed += 1
     print("실패: 종류가 섞인 이름", mixed)
-print(f"질문 {len(CASES)}건과 이름 점검, 실패 {failed}건")
+# 다듬은 문장에서 이름이 빠지면 조회 결과를 그대로 쓴다(실제 모델 대신 가짜를 넣는다).
+import langchain_openai
+
+
+class FakeLLM:
+    reply = ""
+
+    def __init__(self, **kwargs):
+        pass
+
+    def with_structured_output(self, schema):
+        raise RuntimeError("해석은 규칙으로")
+
+    def invoke(self, prompt):
+        return type("Message", (), {"content": FakeLLM.reply})()
+
+
+langchain_openai.ChatOpenAI = FakeLLM
+for reply, expected in (("최민식", "《명량》의 이순신 역: 최민식"),
+                        ("《명량》에서 이순신 역은 최민식입니다.", "《명량》에서 이순신 역은 최민식입니다.")):
+    FakeLLM.reply = reply
+    got = ask("이순신 역을 맡은 배우는?", api_key="test")["answer"]
+    if got != expected:
+        failed += 1
+        print(f"실패: 다듬은 문장 {reply!r} -> {got!r}")
+
+print(f"질문 {len(CASES)}건과 이름·문장 점검, 실패 {failed}건")
 raise SystemExit(1 if failed else 0)

@@ -56,11 +56,13 @@ TAB_FILL = """<script>
 </script>""" % json.dumps(PLACEHOLDER_QUESTION, ensure_ascii=False)
 
 st.set_page_config(page_title="영화 그래프 에이전트", layout="wide")
-title_col, setting_col = st.columns([4, 1], vertical_alignment="bottom")
+title_col, setting_col = st.columns([5, 1], vertical_alignment="bottom")
 title_col.title("영화 그래프 에이전트")
 has_key = bool(st.session_state.get("api_key") or os.environ.get("OPENAI_API_KEY"))
-key_label = "API 키: :green[**입력됨**]" if has_key else "API 키: 없음"
-with setting_col.popover(key_label, icon=":material/key:", width="stretch"):
+key_label = ":green[**키 입력됨**]" if has_key else "API 키"
+with setting_col.container(horizontal=True, horizontal_alignment="right"):
+    key_box = st.popover(key_label, icon=":material/key:")
+with key_box:
     api_key = st.text_input("OpenAI API 키 (선택, 질문 해석·답변 문장)", type="password", key="api_key",
                             help="저장하지 않습니다. 비워 두면 규칙으로 해석하고 조회 결과를 그대로 보여 줍니다.")
 api_key = api_key or os.environ.get("OPENAI_API_KEY")
@@ -133,22 +135,25 @@ with tab_ask:
                                 seed=st.session_state.get("seed", 0) + 1)
 
     feature = st.session_state.get("feature")
-    st.caption("예시를 보려면 아래를 누르세요. 질문은 바로 입력해도 됩니다.")
-    for col, (label, example) in zip(st.columns(len(EXAMPLES)), EXAMPLES.items()):
-        col.button(label, width="stretch", type="primary" if feature == label else "secondary",
-                   on_click=run_example, args=(label, example))
+    input_col, send_col = st.columns([8, 1], vertical_alignment="center")
+    question = input_col.text_input("질문", key="question", label_visibility="collapsed",
+                                    placeholder=f"예: {PLACEHOLDER_QUESTION}  (Tab 키를 누르면 입력됩니다)")
+    # 누르면 입력 중인 글이 반영되어 Enter와 같이 실행된다.
+    send_col.button("질문", type="primary", width="stretch")
+    st.html(TAB_FILL, unsafe_allow_javascript=True)
+    chip_col, toggle_col = st.columns([5, 1], vertical_alignment="center")
+    with chip_col.container(horizontal=True, gap="small"):
+        for label, example in EXAMPLES.items():
+            st.button(label.split(" ", 1)[1], key=f"chip_{label}", size="small",
+                      type="primary" if feature == label else "secondary",
+                      on_click=run_example, args=(label, example))
+    with toggle_col.container(horizontal=True, horizontal_alignment="right"):
+        compare = st.toggle(":red[**전후 비교**]", key="compare",
+                            help="바꾸기 전 에이전트의 답을 나란히 보여 줍니다.")
     if feature:
         with st.container(horizontal=True, gap="small"):
             for example in MORE_EXAMPLES[feature]:
-                st.button(example, on_click=run_example, args=(feature, example))
-    question = st.text_input("질문", key="question",
-                             placeholder=f"예: {PLACEHOLDER_QUESTION}  (Tab 키를 누르면 입력됩니다)")
-    st.html(TAB_FILL, unsafe_allow_javascript=True)
-    compare = st.session_state.get("compare", False)
-    choices = [(False, "바꾼 후만 보기", ":material/crop_portrait:"), (True, "전후 나란히 비교", ":material/view_column:")]
-    for col, (value, label, icon) in zip(st.columns(2, gap="small"), choices):
-        col.button(label, icon=icon, width="stretch", type="primary" if compare == value else "secondary",
-                   on_click=st.session_state.__setitem__, args=("compare", value))
+                st.button(example, size="small", type="tertiary", on_click=run_example, args=(feature, example))
     if question:
         versions = ["before", "after"] if compare else ["after"]
         for col, version in zip(st.columns(len(versions)), versions):
